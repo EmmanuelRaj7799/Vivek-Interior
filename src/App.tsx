@@ -28,6 +28,44 @@ const VALID_PAGES: ReadonlyArray<PageRoute> = [
   'contact',
 ];
 
+const PAGE_SEO: Record<PageRoute, { title: string; description: string }> = {
+  home: {
+    title: 'Viveks Interior Designer | Malkajgiri, Hyderabad',
+    description:
+      'Transform your space with Viveks Interior Designer in Malkajgiri, Hyderabad. Explore 3D interior concepts, material ideas, and book a consultation.',
+  },
+  about: {
+    title: 'About | Viveks Interior Designer – Hyderabad',
+    description:
+      'Learn about Viveks Interior Designer in Safilguda, Malkajgiri, Hyderabad and our five-step interior design consultation and space planning process.',
+  },
+  services: {
+    title: 'Interior Services | Viveks Interior Designer',
+    description:
+      'Explore living rooms, modular kitchens, bedrooms, false ceilings, TV units, wardrobes, offices, and curated material finishes in Malkajgiri, Hyderabad.',
+  },
+  experience: {
+    title: '3D Experience | Viveks Interior Designer',
+    description:
+      'Interact with our 6-stage home transformation, 3D room explorer with live material palettes, and before-and-after interior comparison.',
+  },
+  portfolio: {
+    title: 'Design Inspirations | Viveks Interior Designer',
+    description:
+      'Browse conceptual interior design inspirations across living rooms, modular kitchens, bedrooms, and commercial spaces by Viveks Interior Designer.',
+  },
+  reviews: {
+    title: 'Reviews | Viveks Interior Designer – Malkajgiri',
+    description:
+      'View verified Google Business Profile review links and share feedback for Viveks Interior Designer in Safilguda, Malkajgiri, Hyderabad.',
+  },
+  contact: {
+    title: 'Contact & Consultation | Viveks Interior Designer',
+    description:
+      'Contact Viveks Interior Designer in Safilguda, Malkajgiri, Hyderabad on +91 90004 27133 or WhatsApp to discuss your interior design project.',
+  },
+};
+
 function parseRouteFromHash(): PageRoute {
   const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0].toLowerCase();
   if ((VALID_PAGES as readonly string[]).includes(raw)) {
@@ -158,6 +196,42 @@ export default function App() {
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  useEffect(() => {
+    const seo = PAGE_SEO[activePage];
+    document.title = seo.title;
+
+    const setMeta = (selector: string, attr: 'name' | 'property', key: string, value: string) => {
+      let tag = document.head.querySelector(selector) as HTMLMetaElement | null;
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute(attr, key);
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute('content', value);
+    };
+
+    const baseUrl = `${window.location.origin}${window.location.pathname}`;
+    const canonicalUrl = activePage === 'home' ? baseUrl : `${baseUrl}#/${activePage}`;
+    const ogImageUrl = `${window.location.origin}${IMAGES.heroLiving}`;
+
+    let canonical = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', canonicalUrl);
+
+    setMeta('meta[name="description"]', 'name', 'description', seo.description);
+    setMeta('meta[property="og:title"]', 'property', 'og:title', seo.title);
+    setMeta('meta[property="og:description"]', 'property', 'og:description', seo.description);
+    setMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
+    setMeta('meta[property="og:image"]', 'property', 'og:image', ogImageUrl);
+    setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', seo.title);
+    setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', seo.description);
+    setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', ogImageUrl);
+  }, [activePage]);
 
   const navigateTo = useCallback((page: PageRoute) => {
     const targetHash = page === 'home' ? '#/' : `#/${page}`;

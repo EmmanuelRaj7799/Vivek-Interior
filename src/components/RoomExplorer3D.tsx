@@ -38,7 +38,7 @@ export function RoomExplorer3D() {
   const [selectedMaterial, setSelectedMaterial] = useState<RoomMaterialKey>('walnut');
   const [activeHotspot, setActiveHotspot] = useState<HotspotDef | null>(ROOM_HOTSPOTS.living[0]);
   const [dockOpen, setDockOpen] = useState(true);
-  const [touchOrbitEnabled, setTouchOrbitEnabled] = useState(false);
+  const [touchOrbitEnabled, setTouchOrbitEnabled] = useState(true);
   const [projectedSpots, setProjectedSpots] = useState<
     Array<{ def: HotspotDef; x: number; y: number; visible: boolean }>
   >([]);
@@ -54,14 +54,21 @@ export function RoomExplorer3D() {
   selectedRoomRef.current = selectedRoom;
 
   const getExplorerFraming = (w: number, h: number) => {
-    const aspect = w / Math.max(h, 1);
-    if (aspect < 0.85) {
-      return { fov: 62, pos: new THREE.Vector3(-1.8, 2.35, 7.6), target: new THREE.Vector3(0, 1.2, -1.2) };
-    }
-    if (aspect < 1.1) {
-      return { fov: 54, pos: new THREE.Vector3(-2.0, 2.35, 6.4), target: new THREE.Vector3(0, 1.25, -1.2) };
-    }
-    return { fov: 45, pos: new THREE.Vector3(-2.3, 2.35, 5.2), target: new THREE.Vector3(0, 1.25, -1.2) };
+    const aspect = Math.max(w / Math.max(h, 1), 0.5);
+    const target = new THREE.Vector3(0, 1.35, -1.0);
+    const fov = aspect < 0.9 ? 62 : aspect < 1.3 ? 58 : 50;
+    const tanV = Math.tan(THREE.MathUtils.degToRad(fov * 0.5));
+    // Ensure the full 8.4m room width and 3.85m height fit inside view with breathing room
+    const distForHeight = 2.48 / tanV;
+    const distForWidth = 4.75 / (tanV * aspect);
+    const dist = Math.min(Math.max(distForHeight, distForWidth, 6.2), 14.5);
+    const angleX = aspect < 1.1 ? -0.14 : -0.2;
+    const pos = new THREE.Vector3(
+      target.x + Math.sin(angleX) * dist,
+      2.28 + Math.max(0, (dist - 7) * 0.14),
+      target.z + Math.cos(angleX) * dist
+    );
+    return { fov, pos, target };
   };
 
   useEffect(() => {
@@ -103,7 +110,7 @@ export function RoomExplorer3D() {
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.07;
     controls.minDistance = 2.6;
-    controls.maxDistance = 9.5;
+    controls.maxDistance = 16;
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
     controls.minPolarAngle = 0.25;
     controls.touches = {
@@ -207,7 +214,10 @@ export function RoomExplorer3D() {
       const next = getExplorerFraming(w, h);
       camera.fov = next.fov;
       camera.aspect = w / h;
+      camera.position.copy(next.pos);
       camera.updateProjectionMatrix();
+      controls.target.copy(next.target);
+      controls.update();
       renderer.setSize(w, h);
       requestRender();
     };
@@ -313,7 +323,7 @@ export function RoomExplorer3D() {
 
         {/* Dedicated 3D Viewport Container */}
         <div className="overflow-hidden border border-[#C6A477]/25 bg-[#1B1815]">
-          <div className="relative h-[340px] w-full sm:h-[440px] md:h-[600px]">
+          <div className="relative h-[370px] w-full sm:h-[460px] md:h-[600px]">
             {webglFailed ? (
               <div className="flex h-full w-full items-center justify-center p-8 text-center text-sm text-[#D8CBB8]">
                 Interactive 3D WebGL is unavailable on this browser. Please enquire on WhatsApp to discuss {currentRoomLabel} concepts with {currentMaterialLabel} finishes.
@@ -374,7 +384,7 @@ export function RoomExplorer3D() {
 
             {/* Desktop-only floating hotspot detail card */}
             {activeHotspot && (
-              <div className="hidden md:absolute md:left-4 md:top-16 md:z-10 md:block md:max-w-xs md:border md:border-[#C6A477]/30 md:bg-[#141414]/94 md:p-4">
+              <div className="hidden lg:absolute lg:left-4 lg:top-16 lg:z-10 lg:block lg:max-w-[270px] lg:border lg:border-[#C6A477]/30 lg:bg-[#141414]/92 lg:p-3.5">
                 <div className="flex items-center gap-2 text-[11px] tracking-[0.14em] text-[#C6A477]">
                   <Info className="h-3 w-3" />
                   {activeHotspot.category}
@@ -460,6 +470,24 @@ export function RoomExplorer3D() {
               )}
             </div>
           </div>
+
+          {/* Landscape mobile / tablet selected hotspot info (keeps 3D canvas unobstructed) */}
+          {activeHotspot && (
+            <div className="hidden border-t border-[#C6A477]/25 bg-[#161412] px-5 py-3.5 md:flex md:items-start md:justify-between md:gap-4 lg:hidden">
+              <div>
+                <div className="flex items-center gap-2 text-[11px] tracking-[0.14em] text-[#C6A477]">
+                  <Info className="h-3 w-3" />
+                  {activeHotspot.category}
+                </div>
+                <p className="mt-0.5 font-serif text-lg text-[#F5F1E8]">
+                  {activeHotspot.label}
+                </p>
+              </div>
+              <p className="max-w-md text-xs leading-relaxed text-[#D8CBB8]">
+                {activeHotspot.description}
+              </p>
+            </div>
+          )}
 
           {/* Mobile Clean Stacked Controls & Selected Hotspot Info (Zero Overlap!) */}
           <div className="space-y-4 border-t border-[#C6A477]/25 bg-[#161412] p-4 md:hidden">

@@ -54,7 +54,7 @@ export function HeroIsometricShowcase({
   const [autoRotate, setAutoRotate] = useState(true);
   const [viewsOpen, setViewsOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<ClickablePartInfo>(ISO_PART_INFO.overview);
-  const [touchOrbit, setTouchOrbit] = useState(false);
+  const [touchOrbit, setTouchOrbit] = useState(true);
   const [webglFailed, setWebglFailed] = useState(false);
 
   const mountRef = useRef<HTMLDivElement | null>(null);

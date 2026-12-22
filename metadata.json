@@ -1,0 +1,6 @@
+{
+  "name": "Viveks Interior Designer",
+  "description": "Immersive 3D scroll-based interior design website for Viveks Interior Designer in Malkajgiri, Hyderabad. Explore design concepts, materials, and discuss your project via WhatsApp or call.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
